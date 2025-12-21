@@ -1,2 +1,7 @@
-# RAG-QA-Legal-Assistant
-Retrieval-Augmented Generation (RAG) based Question-Answering system using a Large Language Model (LLM) for legal document assistance. The project provides accurate, context-aware answers grounded in legal documents, contracts, and case law, enabling non-expert users to access reliable legal information efficiently.
+# RAG-Based-Legal-Question-Answering-System
+A Retrieval-Augmented Generation (RAG) based Legal Q&amp;A system for Indian Contract Law. Uses ChromaDB for document retrieval, Sentence Transformers for semantic similarity, and a lightweight LLM (Qwen2.5) to generate grounded, factual answers via a Flask-based web app.
+
+LLMs (Large Language Models) have not only been able to comprehend and produce human-like writing but also their strengths have simultaneously led to over-reliance on their pre-trained knowledge which causes hallucinations and factually wrong outputs especially in specific domains like law. This project introduces the RAG (Retrieval-Augmented Generation) designed and implemented Legal Question-Answering (Q&A) System that is specifically for Indian Contract Law. The retrieval of documents is done by integrating the Vector database (ChromaDB). The computation of semantic similarity is done by using the Sentence Transformer embedding model (all-MiniLM-L6-v2). The generation of grounded answer by lightweight LLM (Qwen2.5-0.5B-Instruct). The system achieves minimizing hallucination and enhancing factual accuracy by retrieving and conditioning responses on actual legal documents. An end-to-end, interactive, and explainable legal QA system has been implemented wherein a Flask-based backend API and a minimal HTML/JavaScript front-end have been developed. The results prove that compact RAG architectures are a viable solution for domain-specific question-answering in the legal field.
+
+
+Code demo video  link:- https://drive.google.com/drive/folders/19tdlEuXHP_Qpnjxa6BTHaSBjH7pGVP9R?usp=drive_link

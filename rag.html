@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Contract Law RAG Assistant (with spinner + timeout)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    textarea, input { width: 100%; padding: 12px; font-size: 16px; box-sizing: border-box; }
+    button { margin-top: 12px; padding: 10px 20px; font-size: 18px; cursor: pointer; }
+    #answer-box { margin-top: 20px; padding: 15px; border: 2px solid #ccc; border-radius: 5px; background: #fafafa; min-height: 80px; white-space: pre-wrap; }
+    /* Spinner */
+    .spinner-wrapper { display:flex; align-items:center; gap:12px; margin-top:12px; }
+    .spinner {
+      width:28px; height:28px; border-radius:50%;
+      border:4px solid rgba(0,0,0,0.12); border-top-color: rgba(0,0,0,0.6);
+      animation: spin 0.9s linear infinite;
+      display:inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display:none; }
+    .meta { font-size:14px; color:#666; }
+    .error { color: #b00020; font-weight:600; }
+  </style>
+</head>
+<body>
+
+<h2>🧠 Contract Law RAG Assistant</h2>
+
+<textarea id="question" rows="4" placeholder="Ask a legal question..."></textarea>
+<button id="ask-btn">Ask</button>
+
+<div class="spinner-wrapper hidden" id="spinner-area" aria-live="polite">
+  <div class="spinner" role="status" aria-hidden="true"></div>
+  <div>
+    <div id="spinner-text">Processing…</div>
+    <div class="meta" id="elapsed">Elapsed: 0s</div>
+  </div>
+</div>
+
+<div id="answer-box">The answer will appear here...</div>
+
+<script>
+const ASK_URL = "http://localhost:5000/ask"; // keep as-is
+const TIMEOUT_MS = 109874; // your observed time
+
+const askBtn = document.getElementById("ask-btn");
+const questionEl = document.getElementById("question");
+const answerBox = document.getElementById("answer-box");
+const spinnerArea = document.getElementById("spinner-area");
+const spinnerText = document.getElementById("spinner-text");
+const elapsedEl = document.getElementById("elapsed");
+
+askBtn.addEventListener("click", sendQuestion);
+
+function showSpinner(text="Processing…") {
+  spinnerText.innerText = text;
+  elapsedEl.innerText = "Elapsed: 0s";
+  spinnerArea.classList.remove("hidden");
+  startElapsedTimer();
+}
+function hideSpinner() {
+  spinnerArea.classList.add("hidden");
+  stopElapsedTimer();
+}
+
+let elapsedStart = null;
+let elapsedTimer = null;
+function startElapsedTimer() {
+  elapsedStart = Date.now();
+  elapsedTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - elapsedStart) / 1000);
+    elapsedEl.innerText = `Elapsed: ${s}s`;
+  }, 500);
+}
+function stopElapsedTimer() {
+  if (elapsedTimer) {
+    clearInterval(elapsedTimer);
+    elapsedTimer = null;
+  }
+  elapsedStart = null;
+}
+
+function sendQuestion() {
+  const q = questionEl.value?.trim();
+  if (!q) {
+    answerBox.innerText = "Please type a question first.";
+    return;
+  }
+
+  // Show spinner immediately
+  showSpinner();
+
+  // Setup AbortController to enforce timeout
+  const controller = new AbortController();
+  const signal = controller.signal;
+
+  // Force abort after TIMEOUT_MS
+  const timeoutId = setTimeout(() => {
+    controller.abort();
+  }, TIMEOUT_MS);
+
+  fetch(ASK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: q }),
+    signal
+  })
+  .then(async res => {
+    clearTimeout(timeoutId);
+    if (!res.ok) {
+      // try to parse JSON error body
+      let txt;
+      try { txt = await res.text(); } catch(e) { txt = res.statusText; }
+      throw new Error(`Server returned ${res.status}: ${txt}`);
+    }
+    return res.json();
+  })
+  .then(data => {
+    if (!data) throw new Error("Empty response from server.");
+    // if API returns error field
+    if (data.error) {
+      answerBox.innerHTML = `<span class="error">Error: ${escapeHtml(data.error)}</span>`;
+    } else {
+      answerBox.innerText = data.answer || "(no answer returned)";
+    }
+  })
+  .catch(err => {
+    // Handle abort (timeout) separately
+    if (err.name === "AbortError") {
+      answerBox.innerHTML = `<span class="error">Request timed out after ${Math.round(TIMEOUT_MS/1000)}s. The server may be processing the request — consider increasing backend timeouts or implementing streaming (SSE / WebSockets) for long responses.</span>`;
+    } else {
+      answerBox.innerHTML = `<span class="error">Network or server error: ${escapeHtml(err.message)}</span>`;
+      console.error("Fetch error:", err);
+    }
+  })
+  .finally(() => {
+    hideSpinner();
+  });
+}
+
+function escapeHtml(unsafe) {
+  return unsafe
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+</script>
+
+</body>
+</html>
